@@ -1,40 +1,9 @@
 const request = require('supertest');
-const express = require('express');
+const app = require('./index');
 const sequelize = require('./infrastructure/database/database');
 
-const TarefaRepository = require('./infrastructure/repositories/TarefaRepository');
-const CriarTarefaService = require('./application/services/CriarTarefaService');
-const ListarTarefasService = require('./application/services/ListarTarefasService');
-const AtualizarTarefaService = require('./application/services/AtualizarTarefaService');
-const ExcluirTarefaService = require('./application/services/ExcluirTarefaService');
-const IniciarTarefaService = require('./application/services/IniciarTarefaService');
-
-const UserController = require('./interfaces/controllers/UserController');
-const TaskController = require('./interfaces/controllers/TaskController');
-
-// Configura o aplicativo Express para os testes
-const app = express();
-app.use(express.json());
-
-const tarefaRepository = new TarefaRepository();
-const userController = new UserController();
-const taskController = new TaskController({
-  criarTarefaService: new CriarTarefaService(tarefaRepository),
-  listarTarefasService: new ListarTarefasService(tarefaRepository),
-  atualizarTarefaService: new AtualizarTarefaService(tarefaRepository),
-  excluirTarefaService: new ExcluirTarefaService(tarefaRepository),
-  iniciarTarefaService: new IniciarTarefaService(tarefaRepository)
-});
-
-app.post('/usuarios', (req, res) => userController.criar(req, res));
-app.post('/tarefas', (req, res) => taskController.criar(req, res));
-app.get('/tarefas', (req, res) => taskController.listar(req, res));
-app.put('/tarefas/:id', (req, res) => taskController.atualizar(req, res));
-app.delete('/tarefas/:id', (req, res) => taskController.excluir(req, res));
-app.post('/tarefas/:id/iniciar', (req, res) => taskController.iniciar(req, res));
-
 beforeAll(async () => {
-  // Limpa e sincroniza o banco antes de rodar os testes
+  // Recria o banco limpo antes de rodar os testes
   await sequelize.sync({ force: true });
 });
 
@@ -42,78 +11,84 @@ afterAll(async () => {
   await sequelize.close();
 });
 
-describe('Roteiro de Testes Exigido - Fase 7', () => {
-  let userId;
-  let taskId;
+describe('API de Suporte Técnico (Helpdesk) - Testes das Regras de Negócio', () => {
+  let clienteComumId;
+  let clienteVipId;
+  let chamadoComumId;
 
-  // 1. POST: Criação de um usuário válido
-  test('1. Deve criar um usuário válido', async () => {
-    const res = await request(app)
-      .post('/usuarios')
-      .send({ nome: 'Aluno Teste', email: 'aluno@teste.com' });
-    
-    expect(res.status).toBe(201);
-    expect(res.body).toHaveProperty('id');
-    userId = res.body.id;
+  test('1. Deve cadastrar um cliente Comum e um cliente VIP', async () => {
+    const resComum = await request(app).post('/usuarios').send({
+      nome: 'João Silva',
+      email: 'joao@email.com',
+      plano: 'comum'
+    });
+    expect(resComum.statusCode).toBe(201);
+    expect(resComum.body.plano).toBe('comum');
+    clienteComumId = resComum.body.id;
+
+    const resVip = await request(app).post('/usuarios').send({
+      nome: 'Maria Empresa',
+      email: 'maria@vip.com',
+      plano: 'vip'
+    });
+    expect(resVip.statusCode).toBe(201);
+    expect(resVip.body.plano).toBe('vip');
+    clienteVipId = resVip.body.id;
   });
 
-  // 2. POST: Criação de tarefas vinculadas a esse usuário
-  test('2. Deve criar uma tarefa vinculada ao usuário', async () => {
-    const res = await request(app)
-      .post('/tarefas')
-      .send({ titulo: 'Estudar Clean Arch', descricao: 'Fazer o lab', userId });
+  test('2. Deve aplicar Strategy: Prazo de 24h para Comum e 4h para VIP', async () => {
+    const chamadoComum = await request(app).post('/chamados').send({
+      titulo: 'Impressora não imprime',
+      descricao: 'A impressora do caixa parou de responder.',
+      userId: clienteComumId
+    });
+    expect(chamadoComum.statusCode).toBe(201);
+    expect(chamadoComum.body.prioridade).toBe('normal');
+    expect(chamadoComum.body.prazoHoras).toBe(24);
+    chamadoComumId = chamadoComum.body.id;
 
-    expect(res.status).toBe(201);
-    expect(res.body.userId).toBe(userId);
-    expect(res.body.status).toBe('PENDENTE');
-    taskId = res.body.id;
+    const chamadoVip = await request(app).post('/chamados').send({
+      titulo: 'Servidor fora do ar',
+      descricao: 'Sistema principal caiu.',
+      userId: clienteVipId
+    });
+    expect(chamadoVip.statusCode).toBe(201);
+    expect(chamadoVip.body.prioridade).toBe('alta');
+    expect(chamadoVip.body.prazoHoras).toBe(4);
   });
 
-  // 3. GET: Listagem geral de todas as tarefas
-  test('3. Deve listar todas as tarefas cadastradas', async () => {
-    const res = await request(app).get('/tarefas');
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBeGreaterThan(0);
+  test('3. Regra de Negócio: Deve bloquear o 3º chamado aberto para cliente Comum', async () => {
+    // Abre o 2º chamado (permitido)
+    const segundo = await request(app).post('/chamados').send({
+      titulo: 'Mouse quebrado',
+      descricao: 'Botão esquerdo falhando.',
+      userId: clienteComumId
+    });
+    expect(segundo.statusCode).toBe(201);
+
+    // Tenta abrir o 3º chamado (deve ser bloqueado com erro 400)
+    const terceiro = await request(app).post('/chamados').send({
+      titulo: 'Monitor piscando',
+      descricao: 'Tela falhando.',
+      userId: clienteComumId
+    });
+    expect(terceiro.statusCode).toBe(400);
+    expect(terceiro.body.erro).toMatch(/máximo 2 chamados/);
   });
 
-  // 4. POST (Regra de Negócio): Mudar status e bloquear na 6ª tarefa
-  test('4. Deve iniciar tarefa e bloquear ao tentar iniciar a 6ª', async () => {
-    // Inicia a primeira tarefa
-    const resInicio = await request(app).post(`/tarefas/${taskId}/iniciar`);
-    expect(resInicio.status).toBe(200);
-    expect(resInicio.body.status).toBe('EM_ANDAMENTO');
+  test('4. Fluxo de Status: Deve iniciar atendimento, bloquear exclusão em atendimento e depois resolver', async () => {
+    // Inicia atendimento
+    const iniciar = await request(app).patch(`/chamados/${chamadoComumId}/iniciar`);
+    expect(iniciar.statusCode).toBe(200);
+    expect(iniciar.body.status).toBe('em_atendimento');
 
-    // Cria mais 4 tarefas e inicia todas (totalizando 5 em andamento)
-    for (let i = 2; i <= 5; i++) {
-      const t = await request(app)
-        .post('/tarefas')
-        .send({ titulo: `Tarefa ${i}`, userId });
-      await request(app).post(`/tarefas/${t.body.id}/iniciar`);
-    }
+    // Tenta excluir enquanto está em atendimento (deve bloquear)
+    const tentarExcluir = await request(app).delete(`/chamados/${chamadoComumId}`);
+    expect(tentarExcluir.statusCode).toBe(400);
 
-    // Cria a 6ª tarefa
-    const t6 = await request(app)
-      .post('/tarefas')
-      .send({ titulo: 'Tarefa 6', userId });
-
-    // Tenta iniciar a 6ª -> DEVE SER BARRADO (Status 400)
-    const resBloqueio = await request(app).post(`/tarefas/${t6.body.id}/iniciar`);
-    expect(resBloqueio.status).toBe(400);
-    expect(resBloqueio.body.erro).toContain('Limite atingido');
-  });
-
-  // 5. PUT & DELETE: Alterar texto e apagar tarefa
-  test('5. Deve alterar texto da tarefa e depois apagar do banco', async () => {
-    // PUT: Alterar texto
-    const resUpdate = await request(app)
-      .put(`/tarefas/${taskId}`)
-      .send({ titulo: 'Estudar Clean Arch (Atualizado)' });
-    
-    expect(resUpdate.status).toBe(200);
-
-    // DELETE: Apagar tarefa
-    const resDelete = await request(app).delete(`/tarefas/${taskId}`);
-    expect(resDelete.status).toBe(204);
+    // Resolve o chamado
+    const resolver = await request(app).patch(`/chamados/${chamadoComumId}/resolver`);
+    expect(resolver.statusCode).toBe(200);
+    expect(resolver.body.status).toBe('resolvido');
   });
 });

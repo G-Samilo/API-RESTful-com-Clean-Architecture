@@ -1,30 +1,36 @@
-const { z } = require('zod');
+function validarUsuario(req, res, next) {
+  const { nome, email, plano } = req.body;
 
-// Schema de Usuário: nome mínimo 3 letras e email válido[cite: 1]
-const userSchema = z.object({
-  nome: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
-  email: z.string().email("Formato de e-mail inválido")
-});
-
-// Schema de Tarefa (título obrigatório)[cite: 1, 2]
-const taskSchema = z.object({
-  titulo: z.string().min(1, "O título é obrigatório"),
-  descricao: z.string().optional(),
-  usuarioId: z.number()
-});
-
-// Middleware de validação genérico[cite: 1]
-const validate = (schema) => (req, res, next) => {
-  try {
-    schema.parse(req.body); // Passa o corpo da requisição pelo validador[cite: 1]
-    next(); // Se passar, envia o fluxo ao Controller[cite: 1]
-  } catch (error) {
-    // Se falhar, retorna 400 Bad Request com os campos inválidos[cite: 1]
-    res.status(400).json({ 
-        mensagem: "Erro de validação estrutural", 
-        erros: error.errors 
-    });
+  if (!nome || typeof nome !== 'string' || nome.trim() === '') {
+    return res.status(400).json({ erro: 'O campo "nome" é obrigatório.' });
   }
-};
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ erro: 'Informe um "email" válido.' });
+  }
+  if (plano && !['comum', 'vip'].includes(plano)) {
+    return res.status(400).json({ erro: 'O campo "plano" deve ser "comum" ou "vip".' });
+  }
 
-module.exports = { userSchema, taskSchema, validate };
+  next();
+}
+
+function validarChamado(req, res, next) {
+  const { titulo, descricao, userId } = req.body;
+
+  if (!titulo || typeof titulo !== 'string' || titulo.trim() === '') {
+    return res.status(400).json({ erro: 'O campo "titulo" é obrigatório.' });
+  }
+  if (!descricao || typeof descricao !== 'string' || descricao.trim() === '') {
+    return res.status(400).json({ erro: 'O campo "descricao" é obrigatório.' });
+  }
+  if (!userId || isNaN(Number(userId))) {
+    return res.status(400).json({ erro: 'O campo "userId" deve ser um número válido.' });
+  }
+
+  next();
+}
+
+module.exports = {
+  validarUsuario,
+  validarChamado
+};

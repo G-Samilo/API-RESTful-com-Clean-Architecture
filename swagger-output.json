@@ -1,8 +1,8 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "API de Gerenciamento de Tarefas",
-    "description": "Documentação automatizada da API de Tarefas",
+    "title": "API de Suporte Técnico (Helpdesk)",
+    "description": "API RESTful com Clean Architecture, SOLID e Padrões GoF (Singleton e Strategy)",
     "version": "1.0.0"
   },
   "host": "localhost:3000",
@@ -13,92 +13,94 @@
   "paths": {
     "/usuarios": {
       "post": {
-        "tags": [
-          "Usuários"
-        ],
-        "description": "Rota para a criação de um novo usuário.",
+        "description": "",
         "parameters": [
           {
             "name": "body",
             "in": "body",
-            "description": "Dados necessários para a criação do usuário.",
-            "required": true,
             "schema": {
               "type": "object",
               "properties": {
                 "nome": {
-                  "type": "string",
-                  "example": "João da Silva"
+                  "example": "any"
                 },
                 "email": {
-                  "type": "string",
-                  "example": "joao.silva@email.com"
+                  "example": "any"
+                },
+                "plano": {
+                  "example": "any"
                 }
               }
             }
           }
         ],
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
-            "description": "Bad Request."
-          }
-        }
-      }
-    },
-    "/tarefas": {
-      "post": {
-        "tags": [
-          "Tarefas"
-        ],
-        "description": "Cria uma nova tarefa.",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "description": "Corpo da requisição contendo os dados da tarefa.",
-            "required": true,
-            "schema": {
-              "type": "object",
-              "properties": {
-                "titulo": {
-                  "type": "string",
-                  "example": "Implementar documentação"
-                },
-                "descricao": {
-                  "type": "string",
-                  "example": "Usar Swagger e Zod na API"
-                },
-                "usuarioId": {
-                  "type": "number",
-                  "example": 1
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "400": {
-            "description": "Bad Request."
+            "description": "Bad Request"
           }
         }
       },
       "get": {
-        "tags": [
-          "Tarefas"
-        ],
         "description": "",
         "responses": {
-          "default": {
-            "description": ""
+          "200": {
+            "description": "OK"
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         }
       }
     },
-    "/tarefas/{id}": {
-      "put": {
-        "tags": [
-          "Tarefas"
+    "/chamados": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "example": "any"
+                },
+                "descricao": {
+                  "example": "any"
+                },
+                "userId": {
+                  "example": "any"
+                }
+              }
+            }
+          }
         ],
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        }
+      },
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/chamados/{id}": {
+      "put": {
         "description": "",
         "parameters": [
           {
@@ -106,40 +108,34 @@
             "in": "path",
             "required": true,
             "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "example": "any"
+                },
+                "descricao": {
+                  "example": "any"
+                }
+              }
+            }
           }
         ],
         "responses": {
-          "default": {
-            "description": ""
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
           }
         }
       },
       "delete": {
-        "tags": [
-          "Tarefas"
-        ],
         "description": "",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        }
-      }
-    },
-    "/tarefas/{id}/iniciar": {
-      "post": {
-        "tags": [
-          "Tarefas"
-        ],
-        "description": "Altera o status de uma tarefa para EM_ANDAMENTO.",
         "parameters": [
           {
             "name": "id",
@@ -150,10 +146,52 @@
         ],
         "responses": {
           "200": {
-            "description": "Tarefa iniciada com sucesso."
+            "description": "OK"
           },
           "400": {
-            "description": "Retornado quando o usuário atinge o limite máximo de 5 tarefas com status EM_ANDAMENTO."
+            "description": "Bad Request"
+          }
+        }
+      }
+    },
+    "/chamados/{id}/iniciar": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        }
+      }
+    },
+    "/chamados/{id}/resolver": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
           }
         }
       }

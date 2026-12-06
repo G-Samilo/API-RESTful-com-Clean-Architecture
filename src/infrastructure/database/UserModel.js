@@ -1,12 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('./database');
 
-const userModel = sequelize.define('User', {
-  id: {
-    type: DataTypes.INTEGER,
-    primaryKey: true,
-    autoIncrement: true
-  },
+const UserModel = sequelize.define('User', {
   nome: {
     type: DataTypes.STRING,
     allowNull: false
@@ -15,7 +10,12 @@ const userModel = sequelize.define('User', {
     type: DataTypes.STRING,
     allowNull: false,
     unique: true
+  },
+  plano: {
+    type: DataTypes.ENUM('comum', 'vip'),
+    defaultValue: 'comum',
+    allowNull: false
   }
 });
 
-module.exports = userModel;
+module.exports = UserModel;

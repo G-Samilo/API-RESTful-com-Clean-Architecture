@@ -1,44 +1,63 @@
-# API Gerenciador de Tarefas - Clean Architecture
+# API RESTful - Sistema de Suporte Técnico (Helpdesk)
 
-DUPLA: Eric Matheus da Silva Temoteo & Gabriel Samilo Pinto de Oliveira
-
-API RESTful para gerenciamento de tarefas e usuários, desenvolvida em **Node.js** com **Express**, **Sequelize** e **SQLite**, aplicando os princípios da **Arquitetura Limpa (Clean Architecture)** e **Regra de Dependência**. 
-
-Nesta segunda fase, a API foi evoluída para incluir **Documentação Interativa (Swagger)** e **Validação de Dados (Zod)**.
+API RESTful desenvolvida em Node.js e Express para o gerenciamento de chamados de suporte técnico, aplicando os conceitos de **Clean Architecture**, princípios **SOLID**, padrões de projeto **GoF** e **GRASP**, testes automatizados com **Jest/Supertest** e documentação interativa com **Swagger**.
 
 ---
 
-## Funcionalidades
+## 👥 Autores
 
-- **Usuários:**
-  - Cadastro de usuários.
-- **Tarefas:**
-  - Criação de tarefas associadas a um usuário.
-  - Listagem geral de tarefas.
-  - Atualização do título/conteúdo da tarefa.
-  - Remoção de tarefas.
-  - Transição de status da tarefa (`PENDENTE` -> `EM_ANDAMENTO` -> `CONCLUIDA`) com regras de domínio.
-  - **Regra de Negócio:** Bloqueio automático caso o usuário tente colocar uma 6ª tarefa em status `EM_ANDAMENTO`.
-- **Segurança e Padronização:**
-  - Validação estrutural de dados de entrada via middlewares utilizando **Zod**.
-- **Documentação:**
-  - Documentação automatizada e interface gráfica interativa gerada pelo **Swagger UI** (acessível na rota `/api-docs`).
+* **Eric Matheus da Silva Temoteo**
+* **Gabriel Samilo Pinto de Oliviera**
+
+## 📋 Visão Geral e Entidadesa
+
+O sistema gerencia o atendimento de clientes divididos por planos de serviço, possuindo duas entidades principais relacionadas:
+
+1. **Usuário (`User`):** Representa o cliente solicitante (`id`, `nome`, `email`, `plano`: `comum` ou `vip`).
+2. **Chamado (`Ticket`):** Representa a solicitação de suporte vinculada a um cliente (`id`, `titulo`, `descricao`, `status`, `prioridade`, `prazoHoras`, `userId`).
 
 ---
 
-## Arquitetura do Projeto
+## ⚙️ Regras de Negócio Implementadas
 
-A estrutura segue rigorosamente a separação de responsabilidades e a Regra de Dependência:
+* **Limite de Chamados Simultâneos:** Clientes do plano `comum` podem ter no máximo **2 chamados** em aberto (`aberto` ou `em_atendimento`) ao mesmo tempo. Clientes `vip` não possuem limite.
+* **Cálculo Automático de SLA (Prioridade e Prazo):**
+  * **Cliente VIP:** Prioridade `alta` e prazo de atendimento de **4 horas**.
+  * **Cliente Comum:** Prioridade `normal` e prazo de atendimento de **24 horas**.
+* **Ciclo de Vida e Integridade de Status:**
+  * Um chamado segue o fluxo: `aberto` $\rightarrow$ `em_atendimento` $\rightarrow$ `resolvido`.
+  * Não é permitido editar um chamado que já esteja com status `resolvido`.
+  * Não é permitido excluir um chamado enquanto estiver `em_atendimento`.
 
-```text
-src/
-├── domain/            # Camada de Domínio: Regras de negócio puras (Entities)
-│   └── entities/
-├── application/       # Camada de Aplicação: Casos de uso (Services - SRP)
-│   └── services/
-├── infrastructure/    # Camada de Infraestrutura: Conexão com SQLite e Repositórios
-│   ├── database/
-│   └── repositories/
-└── interfaces/        # Camada de Interfaces: Controllers HTTP e Middlewares
-    ├── controllers/
-    └── middlewares/   # Interceptadores (ex: Validação do Zod)
+---
+
+## 🏗️ Arquitetura e Padrões Aplicados
+
+### Clean Architecture
+* `src/domain`: Entidades de domínio (`Ticket`) e estratégias de negócio (`SlaStrategy`).
+* `src/application`: Casos de uso da aplicação (`CriarChamadoService`, `IniciarAtendimentoService`, `ResolverChamadoService`, etc.).
+* `src/infrastructure`: Persistência de dados com Sequelize/SQLite (`database.js`, `UserModel`, `TicketModel`) e repositórios (`UserRepository`, `TicketRepository`).
+* `src/interfaces`: Controllers HTTP (`UserController`, `TicketController`) e middlewares de validação.
+
+### Padrões de Projeto (GoF e GRASP)
+* **Singleton (GoF):** Implementado na classe `Database` (`src/infrastructure/database/database.js`) para garantir que exista apenas uma instância ativa de conexão com o banco de dados SQLite.
+* **Strategy (GoF):** Implementado em `src/domain/strategies/SlaStrategy.js` (`SlaComumStrategy` e `SlaVipStrategy`) para encapsular as regras de cálculo de prazo e prioridade conforme o plano do cliente, respeitando o princípio **Open/Closed (SOLID)**.
+* **Repository (GRASP) & Dependency Inversion (SOLID):** Os casos de uso recebem os repositórios por injeção de dependência, isolando a lógica de negócio dos detalhes do banco de dados.
+
+---
+
+## 🚀 Como Executar o Projeto
+
+### 1. Instalar dependências
+* Rode o comando: `npm install`
+
+### 2. Gerar a documentação Swagger
+* Rode o comando: `node swagger.js`
+
+### 3. Executar os testes automatizados (Jest)
+* Rode o comando: `npm test`
+
+### 4. Iniciar o servidor
+* Rode o comando: `node src/index.js`
+
+Acesse a documentação interativa no navegador em: **`http://localhost:3000/api-docs`**

@@ -2,16 +2,14 @@ const swaggerAutogen = require('swagger-autogen')();
 
 const doc = {
   info: {
-    title: "API de Gerenciamento de Tarefas",
-    description: "Documentação automatizada da API de Tarefas",
-    version: "1.0.0"
+    title: 'API de Suporte Técnico (Helpdesk)',
+    description: 'API RESTful com Clean Architecture, SOLID e Padrões GoF (Singleton e Strategy)'
   },
-  host: "localhost:3000",
+  host: 'localhost:3000',
   schemes: ['http']
 };
 
 const outputFile = './swagger-output.json';
-
-const endpointsFiles = ['./src/index.js']; 
+const endpointsFiles = ['./src/index.js'];
 
 swaggerAutogen(outputFile, endpointsFiles, doc);
