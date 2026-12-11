@@ -2,12 +2,12 @@
 
 API RESTful em **Node.js + Express** para gerenciar chamados de suporte técnico de clientes com planos de serviço diferentes. O projeto aplica **Clean Architecture**, princípios **SOLID**, **DDD**, padrões de projeto **GoF** e **GRASP**, validação com **Zod**, testes com **Jest/Supertest** (incluindo TDD) e documentação interativa com **Swagger (OpenAPI 3)**.
 
-## 👥 Integrantes
+## Integrantes
 
 - **Eric Matheus da Silva Temoteo**
 - **Gabriel Samilo Pinto de Oliviera**
 
-## 📋 Tema e domínio
+## Tema e domínio
 
 O sistema atende clientes divididos por plano (`comum` ou `vip`). Há duas entidades relacionadas (1 cliente : N chamados):
 
@@ -16,7 +16,7 @@ O sistema atende clientes divididos por plano (`comum` ou `vip`). Há duas entid
 
 CRUD completo nas **duas** entidades (`/usuarios` e `/chamados`).
 
-## ⚙️ Regras de negócio
+## Regras de negócio
 
 - **Limite de chamados simultâneos:** cliente `comum` pode ter no máximo **2** chamados em aberto (`aberto` ou `em_atendimento`); `vip` não tem limite.
 - **Cálculo automático de SLA (Strategy):** VIP → prioridade `alta` e prazo de **4h**; comum → prioridade `normal` e prazo de **24h**.
@@ -27,7 +27,7 @@ CRUD completo nas **duas** entidades (`/usuarios` e `/chamados`).
   - Reabrir chamado também respeita o limite de 2 chamados em aberto do plano comum.
 - **Clientes:** e-mail único; não é possível excluir cliente com chamados em aberto (chamados resolvidos são removidos em cascata).
 
-## 🔌 Endpoints
+## Endpoints
 
 | Método | Rota                        | Descrição                          | Respostas               |
 | ------ | --------------------------- | ---------------------------------- | ----------------------- |
@@ -48,7 +48,7 @@ CRUD completo nas **duas** entidades (`/usuarios` e `/chamados`).
 Erros seguem o formato `{ "erro": "mensagem", "detalhes": [{ "campo": "...", "mensagem": "..." }] }` (`detalhes` só em erros de validação).
 Códigos: **400** validação · **404** não encontrado · **409** conflito (e-mail duplicado) · **422** regra de negócio violada · **500** erro interno.
 
-## 🏗️ Arquitetura e padrões aplicados
+## Arquitetura e padrões aplicados
 
 ### Clean Architecture (camadas)
 
@@ -78,7 +78,7 @@ Justificativa completa (inclui SOLID): [`docs/justificativa-padroes.md`](docs/ju
 
 Responsabilidade única por caso de uso; Open/Closed via Strategy; Liskov nas estratégias e repositórios substituíveis; Interface Segregation (cada serviço recebe só o que precisa); **Dependency Inversion** com injeção de dependências pelo construtor (`container.js`).
 
-## 📐 Diagramas
+## Diagramas
 
 Arquivos em [`docs/diagramas.md`](docs/diagramas.md) (Mermaid, renderizado pelo GitHub) e em PNG/`.mmd` na pasta [`docs/diagramas`](docs/diagramas):
 
@@ -107,7 +107,7 @@ npm start
 Modo desenvolvimento (regenera o Swagger e reinicia ao salvar): `npm run dev`.
 Variáveis opcionais: `PORT` (padrão `3000`) e `DB_STORAGE` (padrão `./database.sqlite`). O banco SQLite é criado automaticamente na primeira execução.
 
-## 🧪 Como rodar os testes
+## Como rodar os testes
 
 ```bash
 npm test                # executa todos os testes
@@ -121,13 +121,13 @@ npm run format          # Prettier
 - Cobertura configurada com **limite mínimo de 40%** (`jest.config.js`); o projeto atinge ~99%.
 - **TDD:** a funcionalidade **Reabrir chamado** foi desenvolvida em ciclos vermelho → verde → refatoração. Passo a passo em [`docs/TDD.md`](docs/TDD.md).
 
-## 📖 Documentação Swagger
+## Documentação Swagger
 
 Com o servidor rodando, acesse: **http://localhost:3000/api-docs**
 
 A documentação (OpenAPI 3, gerada com `swagger-autogen`) descreve todos os endpoints com método, rota, descrição, parâmetros (path, query e body), códigos de resposta (200, 201, 400, 404, 409, 422, 500) e exemplos de payload.
 
-## 📁 Estrutura de pastas
+## Estrutura de pastas
 
 ```
 .
@@ -164,6 +164,6 @@ A documentação (OpenAPI 3, gerada com `swagger-autogen`) descreve todos os end
 └── package.json
 ```
 
-## 🛠️ Tecnologias
+## Tecnologias
 
 Node.js · Express 5 · Sequelize + SQLite · Zod · Jest + Supertest · swagger-autogen + swagger-ui-express · ESLint + Prettier · Git/GitHub
