@@ -5,7 +5,7 @@ API RESTful em **Node.js + Express** para gerenciar chamados de suporte técnico
 ## Integrantes
 
 - **Eric Matheus da Silva Temoteo**
-- **Gabriel Samilo Pinto de Oliviera**
+- **Gabriel Samilo Pinto de Oliveira**
 
 ## Tema e domínio
 
