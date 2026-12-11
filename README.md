@@ -89,7 +89,7 @@ Arquivos em [`docs/diagramas.md`](docs/diagramas.md) (Mermaid, renderizado pelo 
 ![Diagrama de Classes](docs/diagramas/diagrama-classes.png)
 ![Diagrama de Arquitetura](docs/diagramas/diagrama-arquitetura.png)
 
-## 🚀 Como rodar o projeto
+## Como rodar o projeto
 
 Pré-requisito: **Node.js 20+**.
 
