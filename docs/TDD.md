@@ -79,11 +79,3 @@ npx jest tests/unit/application/ReabrirChamadoService.test.js
 npm test
 ```
 
-Sugestão de mensagens de commit para evidenciar o ciclo no histórico do Git:
-
-```
-test(reabrir): teste vermelho - reabrir chamado resolvido
-feat(reabrir): implementa ReabrirChamadoService (verde)
-refactor(reabrir): move transição de status para Ticket.reabrir()
-test(reabrir): casos de chamado inexistente, não resolvido e limite do plano comum
-```
