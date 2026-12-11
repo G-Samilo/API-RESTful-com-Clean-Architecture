@@ -1,3 +1,5 @@
+const { NotFoundError } = require('../../domain/errors/AppError');
+
 class AtualizarChamadoService {
   constructor(ticketRepository) {
     this.ticketRepository = ticketRepository;
@@ -6,17 +8,13 @@ class AtualizarChamadoService {
   async executar(id, { titulo, descricao }) {
     const ticket = await this.ticketRepository.buscarPorId(id);
     if (!ticket) {
-      throw new Error('Chamado não encontrado.');
+      throw new NotFoundError('Chamado não encontrado.');
     }
 
-    if (ticket.status === 'resolvido') {
-      throw new Error('Não é possível editar um chamado que já foi resolvido.');
-    }
+    // A regra (não editar chamado resolvido) pertence à entidade
+    ticket.editar({ titulo, descricao });
 
-    if (titulo) ticket.titulo = titulo;
-    if (descricao) ticket.descricao = descricao;
-
-    return await this.ticketRepository.atualizar(ticket);
+    return this.ticketRepository.atualizar(ticket);
   }
 }
 

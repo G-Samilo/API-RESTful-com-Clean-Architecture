@@ -1,3 +1,5 @@
+const { NotFoundError } = require('../../domain/errors/AppError');
+
 class ExcluirChamadoService {
   constructor(ticketRepository) {
     this.ticketRepository = ticketRepository;
@@ -6,12 +8,10 @@ class ExcluirChamadoService {
   async executar(id) {
     const ticket = await this.ticketRepository.buscarPorId(id);
     if (!ticket) {
-      throw new Error('Chamado não encontrado.');
+      throw new NotFoundError('Chamado não encontrado.');
     }
 
-    if (ticket.status === 'em_atendimento') {
-      throw new Error('Não é possível excluir um chamado que está em atendimento.');
-    }
+    ticket.garantirPodeSerExcluido();
 
     await this.ticketRepository.excluir(id);
     return { mensagem: 'Chamado excluído com sucesso.' };

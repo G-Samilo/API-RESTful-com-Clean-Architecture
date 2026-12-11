@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> aberto : POST /chamados
+    aberto --> em_atendimento : PATCH /iniciar
+    em_atendimento --> resolvido : PATCH /resolver
+    resolvido --> aberto : PATCH /reabrir (respeita limite do plano comum)
+    aberto --> [*] : DELETE
+    resolvido --> [*] : DELETE
+
+    note right of em_atendimento
+        Não pode ser excluído
+        enquanto estiver neste estado
+    end note
+    note right of resolvido
+        Não pode ser editado (PUT)
+    end note

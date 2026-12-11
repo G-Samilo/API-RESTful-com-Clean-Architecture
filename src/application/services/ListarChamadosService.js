@@ -3,8 +3,8 @@ class ListarChamadosService {
     this.ticketRepository = ticketRepository;
   }
 
-  async executar() {
-    return await this.ticketRepository.listarTodos();
+  async executar(filtros = {}) {
+    return this.ticketRepository.listarTodos(filtros);
   }
 }
 

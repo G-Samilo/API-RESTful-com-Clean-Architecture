@@ -1,0 +1,50 @@
+flowchart TB
+    cliente([Cliente HTTP / Swagger UI / Postman])
+
+    subgraph interfaces["interfaces (Controllers, Routes, Middlewares)"]
+        direction TB
+        routes["routes<br/>userRoutes, ticketRoutes"]
+        mw["middlewares<br/>validate (Zod), notFound, errorHandler"]
+        ctrl["controllers<br/>UserController, TicketController"]
+        schemas["validators<br/>userSchemas, ticketSchemas"]
+    end
+
+    subgraph application["application (Services / Use Cases)"]
+        svcT["Chamados<br/>Criar, Listar, Obter, Atualizar,<br/>Iniciar, Resolver, Reabrir, Excluir"]
+        svcU["Usuários<br/>Criar, Listar, Obter,<br/>Atualizar, Excluir"]
+    end
+
+    subgraph domain["domain (Entities / DDD)"]
+        ent["entities<br/>User, Ticket"]
+        strat["strategies<br/>SlaStrategy (GoF Strategy)"]
+        errs["errors<br/>AppError e derivados"]
+    end
+
+    subgraph infrastructure["infrastructure (Repositories / Banco)"]
+        repo["repositories<br/>UserRepository, TicketRepository"]
+        models["database<br/>UserModel, TicketModel,<br/>Database (GoF Singleton)"]
+    end
+
+    db[("SQLite<br/>database.sqlite")]
+    container["container.js<br/>(Composition Root - injeção de dependências)"]
+
+    cliente --> routes
+    routes --> mw
+    mw --> schemas
+    routes --> ctrl
+    ctrl --> svcT
+    ctrl --> svcU
+    svcT --> ent
+    svcT --> strat
+    svcU --> ent
+    svcT --> repo
+    svcU --> repo
+    repo --> ent
+    repo --> models
+    models --> db
+    ent --> errs
+    mw --> errs
+    container -.->|instancia e injeta| ctrl
+    container -.->|instancia e injeta| svcT
+    container -.->|instancia e injeta| svcU
+    container -.->|instancia e injeta| repo

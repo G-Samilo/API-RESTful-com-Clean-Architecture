@@ -1,3 +1,5 @@
+const { NotFoundError } = require('../../domain/errors/AppError');
+
 class ResolverChamadoService {
   constructor(ticketRepository) {
     this.ticketRepository = ticketRepository;
@@ -6,13 +8,12 @@ class ResolverChamadoService {
   async executar(id) {
     const ticket = await this.ticketRepository.buscarPorId(id);
     if (!ticket) {
-      throw new Error('Chamado não encontrado.');
+      throw new NotFoundError('Chamado não encontrado.');
     }
 
-    // Usa a regra da própria entidade Ticket
     ticket.resolver();
 
-    return await this.ticketRepository.atualizar(ticket);
+    return this.ticketRepository.atualizar(ticket);
   }
 }
 

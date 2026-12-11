@@ -1,0 +1,40 @@
+sequenceDiagram
+    actor C as Cliente HTTP
+    participant R as ticketRoutes
+    participant V as validate (Zod)
+    participant TC as TicketController
+    participant S as CriarChamadoService
+    participant UR as UserRepository
+    participant TR as TicketRepository
+    participant ST as SlaStrategy
+    participant E as errorHandler
+
+    C->>R: POST /chamados {titulo, descricao, userId}
+    R->>V: valida o corpo
+    alt corpo inválido
+        V-->>E: ValidationError
+        E-->>C: 400 {erro, detalhes}
+    else corpo válido
+        V->>TC: criar(req, res)
+        TC->>S: executar({titulo, descricao, userId})
+        S->>UR: buscarPorId(userId)
+        UR-->>S: User ou null
+        alt cliente não existe
+            S-->>E: NotFoundError
+            E-->>C: 404
+        else cliente existe
+            S->>TR: contarChamadosAbertosPorUsuario(userId)
+            TR-->>S: quantidade
+            alt plano comum com 2 chamados em aberto
+                S-->>E: BusinessRuleError
+                E-->>C: 422
+            else pode abrir
+                S->>ST: calcular() (Strategy conforme o plano)
+                ST-->>S: prioridade e prazoHoras
+                S->>TR: criar(new Ticket(...))
+                TR-->>S: Ticket persistido
+                S-->>TC: Ticket
+                TC-->>C: 201 Ticket
+            end
+        end
+    end

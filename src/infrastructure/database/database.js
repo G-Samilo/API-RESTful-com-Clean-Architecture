@@ -1,21 +1,30 @@
 const { Sequelize } = require('sequelize');
 
+/**
+ * Padrão GoF: SINGLETON
+ * Garante uma única instância de conexão com o banco em toda a aplicação.
+ * Em testes (NODE_ENV=test) usa SQLite em memória, isolando os testes do arquivo real.
+ */
 class Database {
   constructor() {
-    // Se já existir uma conexão criada antes, ele devolve a mesma (Isso é o Singleton!)
     if (Database.instance) {
       return Database.instance;
     }
 
-    // Se for a primeira vez, cria a conexão com o SQLite
+    const storage =
+      process.env.NODE_ENV === 'test' ? ':memory:' : process.env.DB_STORAGE || './database.sqlite';
+
     this.sequelize = new Sequelize({
       dialect: 'sqlite',
-      storage: './database.sqlite',
-      logging: false // Deixa o terminal mais limpo, sem mostrar todo SQL rodado
+      storage,
+      logging: false
     });
 
-    // Guarda essa conexão na memória para reutilizar depois
     Database.instance = this;
+  }
+
+  static getInstance() {
+    return new Database();
   }
 
   getConnection() {
@@ -23,6 +32,5 @@ class Database {
   }
 }
 
-// Exporta já a conexão única pronta para uso
-const databaseInstance = new Database();
-module.exports = databaseInstance.getConnection();
+module.exports = Database.getInstance().getConnection();
+module.exports.Database = Database;

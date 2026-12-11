@@ -1,0 +1,75 @@
+classDiagram
+    direction LR
+
+    class User {
+        +int id
+        +string nome
+        +string email
+        +string plano
+        +ehVip() bool
+        +podeAbrirNovoChamado(qtdEmAberto) bool
+        +atualizarDados(dados) void
+    }
+
+    class Ticket {
+        +int id
+        +string titulo
+        +string descricao
+        +string status
+        +string prioridade
+        +int prazoHoras
+        +int userId
+        +estaEmAberto() bool
+        +iniciarAtendimento() void
+        +resolver() void
+        +reabrir() void
+        +editar(dados) void
+        +garantirPodeSerExcluido() void
+    }
+
+    class SlaStrategy {
+        <<interface>>
+        +calcular() prioridade e prazoHoras
+    }
+    class SlaComumStrategy {
+        +calcular() normal, 24h
+    }
+    class SlaVipStrategy {
+        +calcular() alta, 4h
+    }
+
+    class CriarChamadoService {
+        +executar(dados) Ticket
+    }
+
+    class AppError {
+        +string message
+        +int statusCode
+        +detalhes
+    }
+    class ValidationError {
+        statusCode 400
+    }
+    class NotFoundError {
+        statusCode 404
+    }
+    class ConflictError {
+        statusCode 409
+    }
+    class BusinessRuleError {
+        statusCode 422
+    }
+
+    User "1" --> "0..*" Ticket : abre
+    CriarChamadoService ..> User : consulta plano e limite
+    CriarChamadoService ..> Ticket : cria
+    CriarChamadoService ..> SlaStrategy : usa conforme o plano
+    SlaStrategy <|.. SlaComumStrategy
+    SlaStrategy <|.. SlaVipStrategy
+    AppError <|-- ValidationError
+    AppError <|-- NotFoundError
+    AppError <|-- ConflictError
+    AppError <|-- BusinessRuleError
+
+    note for Ticket "Information Expert (GRASP): protege as regras de transição de status. Lança BusinessRuleError ou ValidationError"
+    note for User "Plano comum: máximo de 2 chamados em aberto. Plano VIP: sem limite"

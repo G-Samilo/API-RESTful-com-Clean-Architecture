@@ -1,32 +1,42 @@
 const TicketModel = require('../database/TicketModel');
-const UserModel = require('../database/UserModel');
 const Ticket = require('../../domain/entities/Ticket');
 
+/**
+ * Repository: abstrai o acesso ao banco e devolve entidades de domínio.
+ */
 class TicketRepository {
-  async criar(dadosTicket) {
-    const novoRegistro = await TicketModel.create(dadosTicket);
-    return new Ticket(novoRegistro.toJSON());
+  toEntity(registro) {
+    return registro ? new Ticket(registro.toJSON()) : null;
   }
 
-  async listarTodos() {
-    const registros = await TicketModel.findAll({
-      include: [{ model: UserModel, as: 'cliente', attributes: ['id', 'nome', 'email', 'plano'] }]
+  async criar(ticket) {
+    const registro = await TicketModel.create({
+      titulo: ticket.titulo,
+      descricao: ticket.descricao,
+      status: ticket.status,
+      prioridade: ticket.prioridade,
+      prazoHoras: ticket.prazoHoras,
+      userId: ticket.userId
     });
-    return registros;
+    return this.toEntity(registro);
+  }
+
+  async listarTodos({ status, userId } = {}) {
+    const where = {};
+    if (status) where.status = status;
+    if (userId) where.userId = userId;
+
+    const registros = await TicketModel.findAll({ where, order: [['id', 'ASC']] });
+    return registros.map((registro) => this.toEntity(registro));
   }
 
   async buscarPorId(id) {
-    const registro = await TicketModel.findByPk(id);
-    if (!registro) return null;
-    return new Ticket(registro.toJSON());
+    return this.toEntity(await TicketModel.findByPk(id));
   }
 
   async contarChamadosAbertosPorUsuario(userId) {
-    return await TicketModel.count({
-      where: {
-        userId: userId,
-        status: ['aberto', 'em_atendimento']
-      }
+    return TicketModel.count({
+      where: { userId, status: ['aberto', 'em_atendimento'] }
     });
   }
 
@@ -45,7 +55,7 @@ class TicketRepository {
   }
 
   async excluir(id) {
-    return await TicketModel.destroy({ where: { id } });
+    return TicketModel.destroy({ where: { id } });
   }
 }
 

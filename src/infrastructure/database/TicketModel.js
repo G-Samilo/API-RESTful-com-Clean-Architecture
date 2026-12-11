@@ -13,20 +13,27 @@ const TicketModel = sequelize.define('Ticket', {
   },
   status: {
     type: DataTypes.ENUM('aberto', 'em_atendimento', 'resolvido'),
+    allowNull: false,
     defaultValue: 'aberto'
   },
   prioridade: {
     type: DataTypes.ENUM('normal', 'alta'),
+    allowNull: false,
     defaultValue: 'normal'
   },
   prazoHoras: {
     type: DataTypes.INTEGER,
     allowNull: false
+  },
+  userId: {
+    type: DataTypes.INTEGER,
+    allowNull: false
   }
 });
 
-// Relacionamento: Um Usuário pode ter vários Chamados, e cada Chamado pertence a um Usuário
-UserModel.hasMany(TicketModel, { foreignKey: 'userId', as: 'chamados' });
+// Um Usuário possui vários Chamados; cada Chamado pertence a um Usuário.
+// Ao excluir o usuário, seus chamados são removidos em cascata.
+UserModel.hasMany(TicketModel, { foreignKey: 'userId', as: 'chamados', onDelete: 'CASCADE' });
 TicketModel.belongsTo(UserModel, { foreignKey: 'userId', as: 'cliente' });
 
 module.exports = TicketModel;

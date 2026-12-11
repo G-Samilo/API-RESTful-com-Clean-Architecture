@@ -1,85 +1,78 @@
-const TicketRepository = require('../../infrastructure/repositories/TicketRepository');
-const UserRepository = require('../../infrastructure/repositories/UserRepository');
+const parseId = require('../../utils/parseId');
 
-const CriarChamadoService = require('../../application/services/CriarChamadoService');
-const ListarChamadosService = require('../../application/services/ListarChamadosService');
-const IniciarAtendimentoService = require('../../application/services/IniciarAtendimentoService');
-const ResolverChamadoService = require('../../application/services/ResolverChamadoService');
-const AtualizarChamadoService = require('../../application/services/AtualizarChamadoService');
-const ExcluirChamadoService = require('../../application/services/ExcluirChamadoService');
-
+/**
+ * GRASP - Controller: ponto de entrada das requisições HTTP do contexto de chamados.
+ * Todas as dependências (use cases) são injetadas pelo construtor (SOLID - DIP).
+ */
 class TicketController {
-  constructor() {
-    const ticketRepository = new TicketRepository();
-    const userRepository = new UserRepository();
-
-    this.criarChamadoService = new CriarChamadoService(ticketRepository, userRepository);
-    this.listarChamadosService = new ListarChamadosService(ticketRepository);
-    this.iniciarAtendimentoService = new IniciarAtendimentoService(ticketRepository);
-    this.resolverChamadoService = new ResolverChamadoService(ticketRepository);
-    this.atualizarChamadoService = new AtualizarChamadoService(ticketRepository);
-    this.excluirChamadoService = new ExcluirChamadoService(ticketRepository);
+  constructor({
+    criarChamadoService,
+    listarChamadosService,
+    obterChamadoService,
+    atualizarChamadoService,
+    iniciarAtendimentoService,
+    resolverChamadoService,
+    reabrirChamadoService,
+    excluirChamadoService
+  }) {
+    this.criarChamadoService = criarChamadoService;
+    this.listarChamadosService = listarChamadosService;
+    this.obterChamadoService = obterChamadoService;
+    this.atualizarChamadoService = atualizarChamadoService;
+    this.iniciarAtendimentoService = iniciarAtendimentoService;
+    this.resolverChamadoService = resolverChamadoService;
+    this.reabrirChamadoService = reabrirChamadoService;
+    this.excluirChamadoService = excluirChamadoService;
   }
 
   async criar(req, res) {
-    try {
-      const { titulo, descricao, userId } = req.body;
-      const chamado = await this.criarChamadoService.executar({ titulo, descricao, userId });
-      return res.status(201).json(chamado);
-    } catch (error) {
-      return res.status(400).json({ erro: error.message });
-    }
+    const { titulo, descricao, userId } = req.body;
+    const chamado = await this.criarChamadoService.executar({ titulo, descricao, userId });
+    return res.status(201).json(chamado);
   }
 
   async listar(req, res) {
-    try {
-      const chamados = await this.listarChamadosService.executar();
-      return res.status(200).json(chamados);
-    } catch (error) {
-      return res.status(500).json({ erro: error.message });
-    }
+    const { status, userId } = req.query;
+    const filtros = {};
+    if (status) filtros.status = status;
+    if (userId) filtros.userId = Number(userId);
+    const chamados = await this.listarChamadosService.executar(filtros);
+    return res.status(200).json(chamados);
   }
 
-  async iniciarAtendimento(req, res) {
-    try {
-      const { id } = req.params;
-      const chamado = await this.iniciarAtendimentoService.executar(id);
-      return res.status(200).json(chamado);
-    } catch (error) {
-      return res.status(400).json({ erro: error.message });
-    }
-  }
-
-  async resolver(req, res) {
-    try {
-      const { id } = req.params;
-      const chamado = await this.resolverChamadoService.executar(id);
-      return res.status(200).json(chamado);
-    } catch (error) {
-      return res.status(400).json({ erro: error.message });
-    }
+  async buscarPorId(req, res) {
+    const chamado = await this.obterChamadoService.executar(parseId(req.params.id));
+    return res.status(200).json(chamado);
   }
 
   async atualizar(req, res) {
-    try {
-      const { id } = req.params;
-      const { titulo, descricao } = req.body;
-      const chamado = await this.atualizarChamadoService.executar(id, { titulo, descricao });
-      return res.status(200).json(chamado);
-    } catch (error) {
-      return res.status(400).json({ erro: error.message });
-    }
+    const { titulo, descricao } = req.body;
+    const chamado = await this.atualizarChamadoService.executar(parseId(req.params.id), {
+      titulo,
+      descricao
+    });
+    return res.status(200).json(chamado);
+  }
+
+  async iniciarAtendimento(req, res) {
+    const chamado = await this.iniciarAtendimentoService.executar(parseId(req.params.id));
+    return res.status(200).json(chamado);
+  }
+
+  async resolver(req, res) {
+    const chamado = await this.resolverChamadoService.executar(parseId(req.params.id));
+    return res.status(200).json(chamado);
+  }
+
+  async reabrir(req, res) {
+    const chamado = await this.reabrirChamadoService.executar(parseId(req.params.id));
+    return res.status(200).json(chamado);
   }
 
   async excluir(req, res) {
-    try {
-      const { id } = req.params;
-      const resultado = await this.excluirChamadoService.executar(id);
-      return res.status(200).json(resultado);
-    } catch (error) {
-      return res.status(400).json({ erro: error.message });
-    }
+    const resultado = await this.excluirChamadoService.executar(parseId(req.params.id));
+    return res.status(200).json(resultado);
   }
 }
 
-module.exports = new TicketController();
+module.exports = TicketController;

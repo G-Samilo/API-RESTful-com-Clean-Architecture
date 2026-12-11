@@ -1,33 +1,30 @@
-// Estratégia para Cliente Comum
+/**
+ * Padrão GoF: STRATEGY
+ * Cada plano de cliente possui uma estratégia própria para calcular prioridade e prazo (SLA).
+ * Novos planos podem ser adicionados criando uma nova estratégia, sem alterar quem as usa
+ * (Open/Closed Principle).
+ */
+
+// Estratégia concreta: cliente do plano comum
 class SlaComumStrategy {
   calcular() {
-    return {
-      prioridade: 'normal',
-      prazoHoras: 24 // 24 horas para resolver
-    };
+    return { prioridade: 'normal', prazoHoras: 24 };
   }
 }
 
-// Estratégia para Cliente VIP
+// Estratégia concreta: cliente do plano VIP
 class SlaVipStrategy {
   calcular() {
-    return {
-      prioridade: 'alta',
-      prazoHoras: 4 // 4 horas para resolver
-    };
+    return { prioridade: 'alta', prazoHoras: 4 };
   }
 }
 
-// Função auxiliar que escolhe qual estratégia usar com base no plano do usuário
-function obterEstrategiaSla(planoUsuario) {
-  if (planoUsuario === 'vip') {
+// Seleciona a estratégia adequada ao plano (Simple Factory auxiliar ao Strategy)
+function obterEstrategiaSla(plano) {
+  if (plano === 'vip') {
     return new SlaVipStrategy();
   }
   return new SlaComumStrategy();
 }
 
-module.exports = {
-  SlaComumStrategy,
-  SlaVipStrategy,
-  obterEstrategiaSla
-};
+module.exports = { SlaComumStrategy, SlaVipStrategy, obterEstrategiaSla };

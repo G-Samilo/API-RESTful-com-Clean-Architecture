@@ -1,6 +1,12 @@
 const Ticket = require('../../domain/entities/Ticket');
 const { obterEstrategiaSla } = require('../../domain/strategies/SlaStrategy');
+const { NotFoundError, BusinessRuleError } = require('../../domain/errors/AppError');
 
+/**
+ * Caso de uso: abrir um chamado.
+ * GRASP - Creator: o serviço cria a entidade Ticket porque possui os dados para inicializá-la.
+ * SOLID - DIP: depende de repositórios injetados, não de implementações concretas.
+ */
 class CriarChamadoService {
   constructor(ticketRepository, userRepository) {
     this.ticketRepository = ticketRepository;
@@ -8,34 +14,24 @@ class CriarChamadoService {
   }
 
   async executar({ titulo, descricao, userId }) {
-    // 1. Verifica se o cliente existe
     const usuario = await this.userRepository.buscarPorId(userId);
     if (!usuario) {
-      throw new Error('Cliente não encontrado.');
+      throw new NotFoundError('Cliente não encontrado.');
     }
 
-    // 2. Regra de negócio: Cliente comum só pode ter no máximo 2 chamados em aberto
-    if (usuario.plano === 'comum') {
-      const chamadosAbertos = await this.ticketRepository.contarChamadosAbertosPorUsuario(userId);
-      if (chamadosAbertos >= 2) {
-        throw new Error('Clientes do plano comum podem ter no máximo 2 chamados em aberto simultaneamente.');
-      }
+    // Regra de negócio: plano comum só pode ter no máximo 2 chamados em aberto
+    const emAberto = await this.ticketRepository.contarChamadosAbertosPorUsuario(userId);
+    if (!usuario.podeAbrirNovoChamado(emAberto)) {
+      throw new BusinessRuleError(
+        'Clientes do plano comum podem ter no máximo 2 chamados em aberto simultaneamente.'
+      );
     }
 
-    // 3. Usa o padrão Strategy para calcular prioridade e prazo conforme o plano do cliente
-    const estrategiaSla = obterEstrategiaSla(usuario.plano);
-    const { prioridade, prazoHoras } = estrategiaSla.calcular();
+    // Strategy: prioridade e prazo (SLA) variam conforme o plano do cliente
+    const { prioridade, prazoHoras } = obterEstrategiaSla(usuario.plano).calcular();
 
-    // 4. Cria a entidade Ticket validada e salva no banco
-    const novoTicket = new Ticket({
-      titulo,
-      descricao,
-      prioridade,
-      prazoHoras,
-      userId
-    });
-
-    return await this.ticketRepository.criar(novoTicket);
+    const novoTicket = new Ticket({ titulo, descricao, prioridade, prazoHoras, userId });
+    return this.ticketRepository.criar(novoTicket);
   }
 }
 
